@@ -69,15 +69,22 @@ must register it first (see mosaic-web, `docs/landscape-profiles.md`).
 
 Overlay kinds: `raster-tiles` (one PMTiles raster, or `variants` switched in the legend),
 `year-tiles` (one raster per year, optionally points per year), `climate-grid` (yearly and seasonal
-climate stacks with anomalies and a cell panel), `index-grid` (a monthly index such as SPI-3),
+climate stacks with anomalies and a cell panel), `index-grid` (a monthly index such as SPI-3; other
+indices of the same grid folder, such as SPEI-3 or SPEI-12, name their `app_meta.json` entry with
+`months` and their area series with `basin_path`),
 `style-layers` (the overlay's own MapLibre `sources` and `layers`: vector data coloured by a
 property, points from a zoom level, or a raster grid with points on top).
-Click kinds: `cell-sum`, `class-at-point`, `annual-series`, `region-series`, `feature-attributes`
+Click kinds: `cell-sum`, `class-at-point` (`asset` may name one file per year with `{year}`),
+`annual-series`, `region-series` (`kpi_year` adds the selected year's value, `hide_upto` leaves out
+the running total), `feature-attributes`
 (the clicked polygon or nearest point, its fields as templates `{field|filter}`), `value-at-point`
 (raster bands at the click, with scale and nodata), `series-values` (named values from a JSON file),
 `combined` (several of these on one click), and the ones a profile plugin adds (KEN-LVB:
 `flood-query`). Story charts: `seasonal-total`, `monthly-mean`, `monthly`, `annual-bars`,
-`class-bars` (one horizontal bar per class). Story chapters can carry `steps` (chips that switch the
+`class-bars` (one horizontal bar per class), `class-sum` (chosen classes added up per year, from
+class areas per unit, with year labels of their own such as `2017–18`) and `year-lines` (lines of
+values matched to a list of years, with gaps and marked left-out years). The website's
+`frontend/docs/landscape-profiles.md` shows their options. Story chapters can carry `steps` (chips that switch the
 layer and its time, highlight a feature with `focus`, and move the camera, also to a `bounds` box);
 `story.map.focus` names the layers and the field of that highlight.
 
@@ -141,3 +148,16 @@ records MOSAIC already has on the same sources (derived products, not the same f
 confirm before publishing: terrain (DEM provenance open), GEOBOSQUES forest loss (no licence stated),
 SERNANP protected areas (derived maps authorised, no commercial use). RAISG Indigenous territories
 are deliberately not hosted.
+
+## Central India Highlands (IND-CH)
+
+Made with the `mosaic-landscape-profile` skill by Andrés Aguilar, from his own explorer's files. The
+data is on Hugging Face, `MOSAIC-CGIAR/mosaic-central-highlands`. It uses the core modules, with
+options added for it that any profile can use: several monthly indices in one grid folder (SPI-3,
+SPEI-3, SPEI-12), a click raster per year (IndiaSAT land cover), the selected year's count in a
+`region-series` click (VIIRS active fires), and the `class-sum` and `year-lines` story charts.
+
+The rabi season (October–February) is left out until `climate-grid` handles seasons that cross the
+year: the cell panel adds up the months of one calendar year. Its layers are not catalogue records
+yet (`record: null` in `sources.yaml`).
+
