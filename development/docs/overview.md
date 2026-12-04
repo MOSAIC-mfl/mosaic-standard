@@ -1,83 +1,90 @@
-# Overview — MOSAIC after the v0.2 rebuild
+# Overview: how MOSAIC fits together
 
-## The four repositories
+MOSAIC is built from a few repositories in the [MOSAIC-mfl](https://github.com/MOSAIC-mfl)
+organisation, each with one job. This page says what each one holds, how a record travels from the
+catalogue to the website, and where to read more.
+
+## The repositories
 
 | Repository | Holds | Published as |
 |---|---|---|
-| [MOSAIC-mfl/mosaic-standard](https://github.com/MOSAIC-mfl/mosaic-standard) | The metadata standard v0.2 (schemas, vocabularies, crosswalks), the tool `mosaic_catalog` (validate, build), boundaries, the first pipeline's legacy, docs, this folder | Used by the catalogue's and the API's workflows (cloned, `pip install -e`) |
-| [MOSAIC-mfl/catalog](https://github.com/MOSAIC-mfl/catalog) | Data only: `records/<ID>/record.yaml` (108 MOSAIC records) and `landscapes/<CODE>/` (landscape profiles; KEN-LVB and PER-PCL have map explorers) | `https://mosaic-mfl.github.io/catalog/`: `catalog.json`, `manifest.json`, `landscapes/`, the standard's `schema/`, `vocab/`, `crosswalks/`; the frozen STAC of the first pipeline at `/catalog/stac/` |
-| [MOSAIC-mfl/mosaic-api](https://github.com/MOSAIC-mfl/mosaic-api) | The API: harvests MOSAIC and the CGIAR Climate Data Hub (CDH) into one model, serves it | Static JSON on `https://mosaic-mfl.github.io/mosaic-api/` (today); the same FastAPI app can run live on a server |
-| [MOSAIC-mfl/website](https://github.com/MOSAIC-mfl/website) | The website (Astro + React), Lizeth's design | `https://mosaic-mfl.github.io/website/` |
+| [mosaic-standard](https://github.com/MOSAIC-mfl/mosaic-standard) | The metadata standard v0.2 (schemas, vocabularies, crosswalks, landscape profile schemas), the tool `mosaic_catalog` (validate, build), boundaries, the legacy of the first pipeline, and these docs | Used by the catalogue's and the API's workflows; its schemas and vocabularies are published with the catalogue |
+| [catalog](https://github.com/MOSAIC-mfl/catalog) | Data only: `records/<ID>/record.yaml` (146 records) and `landscapes/<CODE>/` (landscape profiles; KEN-LVB, PER-PCL and IND-CH have map explorers) | `https://mosaic-mfl.github.io/catalog/`: `catalog.json`, `manifest.json`, `landscapes/`, the standard's `schema/`, `vocab/`, `crosswalks/`; the frozen STAC of the first pipeline at `/catalog/stac/` |
+| [mosaic-api](https://github.com/MOSAIC-mfl/mosaic-api) | The API: harvests every configured source (today the MOSAIC catalogue and the CGIAR Climate Data Hub) into one model and serves it | Live on the CIAT server (port 4201), deployed by Jenkins ([deployment.md](https://github.com/MOSAIC-mfl/mosaic-api/blob/main/docs/deployment.md)); a static copy of the same responses on `https://mosaic-mfl.github.io/mosaic-api/` |
+| [website](https://github.com/MOSAIC-mfl/website) | The website (Astro and React) | `https://mosaic-mfl.github.io/website/` |
+| [mosaic-skills](https://github.com/MOSAIC-mfl/mosaic-skills) | The assistant skills: `mosaic-contribute` (dataset records) and `mosaic-landscape-profile` (landscape pages) | Installed in Claude Code or uploaded to the Claude app |
+| [landscape-data](https://github.com/MOSAIC-mfl/landscape-data) | Small files of the map explorers (tiles, GeoJSON), one folder per landscape | `https://mosaic-mfl.github.io/landscape-data/<CODE>/` |
 
-## Data flow
+Large explorer files (rasters, PMTiles) are on Hugging Face, in the
+[MOSAIC-CGIAR](https://huggingface.co/MOSAIC-CGIAR) organisation. Part of the small files of KEN-LVB
+and PER-PCL is still read from the GitHub Pages of the repositories they were migrated from (the
+`site` root in their `explorer.yaml`); moving them to landscape-data changes only that root.
+
+## How a record reaches the website
 
 ```
-catalog (records/, landscapes/)  ──build with mosaic-standard──▶  dist/ (catalog.json, landscapes/, vocab/, schema/)
-                                                                        │
-CDH (cdh-catalog, YAML)  ─────────────────────────────────────────┐    │
-                                                                   ▼    ▼
-                                     mosaic-api  harvest  ──▶  snapshot (one JSON, no database)
-                                                   │
-                         ┌─────────────────────────┴─────────────────────────┐
-                    export (static JSON)                               serve (FastAPI, live)
-           v1/records.json, v1/_index/… (hashed shards),         /v1/sources, /v1/records?…,
-           v1/records/<src>/<id>.json, v1/landscapes…            /v1/records/{src}/{id}, /v1/landscapes…
-                         └─────────────────────────┬─────────────────────────┘
-                                                   ▼
-                       website (browser) — one port, two adapters: StaticCatalogRepository | LiveCatalogRepository
-                       PUBLIC_MOSAIC_API_MODE=static|live, PUBLIC_MOSAIC_API_URL=<any address>
+catalog  ──pull request──▶  Validate (the standard's validator)  ──merge──▶  Publish
+                                                                              │ builds and publishes
+                                                                              ▼
+CDH (cdh-catalog, YAML) ───────────────┐                  https://mosaic-mfl.github.io/catalog/
+                                       ▼                                      │
+                       mosaic-api harvest  ◀──────────────────────────────────┘
+                       (Jenkins on the CIAT server: within 15 minutes of a new catalogue,
+                        and at least once a day)
+                                       │
+                                       ▼
+                       snapshot (one JSON file, no database)  ──▶  API (FastAPI, five endpoints)
+                                                                              │
+                                                                              ▼
+                                          website (in the browser): reads the API when a page opens
 ```
 
-The website has no catalogue data inside: every page reads the API when it opens, so a new record or
-profile needs no website rebuild. The map explorers read their layers from where their author
-publishes them (GitHub Pages of anaguilarar/mosaic-lake-victoria and mosaic-ucayali, and a Hugging
-Face dataset); moving those layers is a separate decision.
+1. A record or profile enters the catalogue through a pull request; `Validate` runs the standard's
+   validator, and a record that breaks the schema cannot be merged.
+2. After the merge, `Publish` builds the catalogue with the standard's tool and publishes it on the
+   catalogue's GitHub Pages.
+3. Jenkins checks the published catalogue every 15 minutes; when it changed, it harvests every
+   source and restarts the API. The harvest is incremental and a source that fails keeps its
+   previous records.
+4. The website reads the API each time a page opens, so a new record or profile needs no website
+   rebuild. It talks to the API through one port with two adapters, live and static, chosen by
+   `PUBLIC_MOSAIC_API_MODE` and `PUBLIC_MOSAIC_API_URL` in its deployment.
 
-## What changed, per repository
+## The API
 
-**mosaic-standard (new repository).**
-- Standard v0.2, built on the CDH core: `record.schema.json`, levels (minimum, recommended),
-  vocabularies (16 themes = 13 MFL + 3 CDH climate themes, 11 landscapes, geography from UN M49,
-  access, data kinds, …), crosswalks (CDH, schema 1), landscape profile schemas.
-- `processing_status` (optional): raw / processed / validated, declared by whoever registers the
-  record, never inferred. Recovered for 102 of 108 records from the schema-1 records
-  (`legacy/scripts/recover_processing_status.py`); CDH has no such field, so its records have none.
-- The tool (`python -m mosaic_catalog --catalog <checkout> validate | validate-landscapes | build`).
-- `boundaries/` and `legacy/` (the first pipeline: schema 1, the Excel registry, the frozen STAC),
-  including the last two commits of the old catalogue `main` (KEN-LVB five-county boundary, landscape
-  names).
+Five endpoints: `/v1/sources`, `/v1/records`, `/v1/records/{source}/{id}`, `/v1/landscapes`,
+`/v1/landscapes/{code}`. `/v1/records` filters by `source`, `theme`, `landscape`, `geography`,
+`data_kind`, `access`, `license` and `processing_status` (OR inside a filter, AND across, accent-
+and case-insensitive) and counts every value (`include_facets=true`). Every record keeps its
+provenance (source, link to the original, date read). Records of the same resource in different
+sources are linked. Quality is complete or incomplete against the standard's minimum level.
 
-**catalog.** Only data: records in v0.2 (`records/<ID>/record.yaml`) and landscape profiles
-(`landscapes/<CODE>/profile.yaml`, `explorer.yaml`, `story.yaml`, `studies.yaml`, `sources.yaml`).
-Workflows: `Validate` (every pull request) and `Publish` (Pages). The first pipeline
-(`build_catalog.py`, `records/*.yaml`, `datasets.json`, `stac/`) is in the git history and in
-mosaic-standard `legacy/`.
+The API follows a ports-and-adapters design: a new source is one adapter and one translator plus a
+line in the configuration ([adding-a-source.md](https://github.com/MOSAIC-mfl/mosaic-api/blob/main/docs/adding-a-source.md)).
 
-**mosaic-api (new repository).** Five endpoints (ADR-0007): `/v1/sources`, `/v1/records`,
-`/v1/records/{source}/{id}`, `/v1/landscapes`, `/v1/landscapes/{code}`. `/v1/records` filters by
-`source`, `theme`, `landscape`, `geography`, `data_kind`, `access`, `license`, `processing_status`
-(OR inside a filter, AND across, ids or labels, accent- and case-insensitive) and counts every value
-(`include_facets=true`). A record's landscapes are stated or derived from its bbox (CDH). Quality:
-complete / incomplete against the standard's minimum. The static export is the same responses as
-files; its search index is sharded and content-hashed.
+## The standard
 
-**website.** Lizeth's redesign (Astro 7, Home, About, Landscapes explorer, catalogue, dataset page)
-on top of the API-based data layer:
-- catalogue: her filters (four first, four more), tiles / list, readiness legend with "Not stated";
-- dataset page `/catalogue/dataset/?id=<source>:<id>`: her header, four tabs, quick facts, with
-  more of v0.2 (access points, processing steps, contacts, funding, publications, completeness);
-- Landscapes: her explorer; counts, coverage of the 16 themes and open access from the API;
-  "Map visualization" shows the landscape's map profile (map, story, studies) for KEN-LVB and
-  PER-PCL — embedded and full screen (`/landscapes/<code>/map/`) while the team chooses;
-- old addresses (`/catalogue/MFL-…/`, `/landscapes/<code>/`) are redirected by the 404 page.
+Version 0.2.0, built on the core of the CGIAR Climate Data Hub (v0.5.0) and adapted to MOSAIC:
+living landscapes, 16 themes, an access level for every record, `processing_status` (declared,
+never inferred), data dictionaries, and two levels of completeness (minimum and recommended).
+Nothing is invented: what a source does not state stays empty and is listed for review in
+`review/`. See [standard.md](../../docs/standard.md) and [fields.md](../../docs/fields.md).
 
-## Decisions (2026-11)
+## Landscape profiles
 
-1. Everything visual is Lizeth's; everything that depends on the catalogue is read from the API at
-   runtime.
-2. The website talks to the API through one port; static and live are two adapters chosen by two
-   environment variables. Today: static on GitHub Pages; later: live on a server, no code change.
-3. Readiness is declared, never inferred; "Not stated" when missing.
-4. Themes: the standard's 16.
-5. Landscape texts and photos stay in the website (`frontend/data/`).
-6. The map layers stay where their author hosts them for now.
+A landscape page is configuration in `catalog/landscapes/<CODE>/` (`profile.yaml`,
+`explorer.yaml`, `story.yaml`, `studies.yaml`, `sources.yaml`), drawn by the website's shared
+modules and validated like a record. See [landscape-profiles.md](../../docs/landscape-profiles.md)
+and the skill guide [landscape-profile-skill.md](landscape-profile-skill.md).
+
+## Where to read more
+
+| Topic | Page |
+|---|---|
+| Publishing a change across repositories | [publish.md](publish.md) |
+| Running everything on one computer | [run-locally.md](run-locally.md) |
+| Access, keys and permissions | [access-and-security.md](access-and-security.md) |
+| Adding or changing a record | [catalog/README.md](https://github.com/MOSAIC-mfl/catalog/blob/main/README.md) |
+| The API and its deployment | [mosaic-api/README.md](https://github.com/MOSAIC-mfl/mosaic-api/blob/main/README.md), [deployment.md](https://github.com/MOSAIC-mfl/mosaic-api/blob/main/docs/deployment.md) |
+| The website | [website/frontend/docs/architecture.md](https://github.com/MOSAIC-mfl/website/blob/main/frontend/docs/architecture.md) |
+| Decisions | `docs/adr/` in mosaic-standard, mosaic-api and website |
