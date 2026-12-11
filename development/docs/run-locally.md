@@ -48,7 +48,7 @@ From `mosaic-api` (`pip install -e .` once):
 export MOSAIC_API_CONFIG=../_local/mosaic-api.local.yaml        # PowerShell: $env:MOSAIC_API_CONFIG="..\_local\mosaic-api.local.yaml"
 python -m mosaic_api harvest      # "mosaic: 108 records …, cdh: 17 records …"
 python -m mosaic_api serve        # live:   http://127.0.0.1:8000  (docs at /docs)
-python -m mosaic_api export       # static: the files GitHub Pages serves, into site/
+python -m mosaic_api export       # static: the same responses as files, into site/ (local previews)
 ```
 
 Harvest again after every catalogue build; the harvest is incremental (only changed records are
@@ -62,7 +62,7 @@ From `website/frontend` (`npm ci` once). Copy `.env.example` to `.env` and choos
 |---|---|---|
 | live | `PUBLIC_MOSAIC_API_MODE=live`<br>`PUBLIC_MOSAIC_API_URL=http://127.0.0.1:8000` | `python -m mosaic_api serve` |
 | static (local export) | `PUBLIC_MOSAIC_API_MODE=static`<br>`PUBLIC_MOSAIC_API_URL=http://127.0.0.1:8001` | `npm run api:static` (serves `../../mosaic-api/site` on :8001 with CORS) |
-| static (published) | `PUBLIC_MOSAIC_API_MODE=static`<br>`PUBLIC_MOSAIC_API_URL=https://mosaic-mfl.github.io/mosaic-api` | nothing |
+| live (published) | `PUBLIC_MOSAIC_API_MODE=live`<br>`PUBLIC_MOSAIC_API_URL=https://mosaicapi.alliance.cgiar.org` | nothing (the API accepts `http://localhost:4321`) |
 
 ```sh
 npm run dev            # http://localhost:4321/website/  (port 4321: the API allows only this origin locally)

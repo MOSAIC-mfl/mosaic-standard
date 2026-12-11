@@ -10,7 +10,7 @@ catalogue to the website, and where to read more.
 |---|---|---|
 | [mosaic-standard](https://github.com/MOSAIC-mfl/mosaic-standard) | The metadata standard v0.2 (schemas, vocabularies, crosswalks, landscape profile schemas), the tool `mosaic_catalog` (validate, build), boundaries, the legacy of the first pipeline, and these docs | Used by the catalogue's and the API's workflows; its schemas and vocabularies are published with the catalogue |
 | [catalog](https://github.com/MOSAIC-mfl/catalog) | Data only: `records/<ID>/record.yaml` (146 records) and `landscapes/<CODE>/` (landscape profiles; KEN-LVB, PER-PCL and IND-CH have map explorers) | `https://mosaic-mfl.github.io/catalog/`: `catalog.json`, `manifest.json`, `landscapes/`, the standard's `schema/`, `vocab/`, `crosswalks/`; the frozen STAC of the first pipeline at `/catalog/stac/` |
-| [mosaic-api](https://github.com/MOSAIC-mfl/mosaic-api) | The API: harvests every configured source (today the MOSAIC catalogue and the CGIAR Climate Data Hub) into one model and serves it | Live on the CIAT server (port 4201), deployed by Jenkins ([deployment.md](https://github.com/MOSAIC-mfl/mosaic-api/blob/main/docs/deployment.md)); a static copy of the same responses on `https://mosaic-mfl.github.io/mosaic-api/` |
+| [mosaic-api](https://github.com/MOSAIC-mfl/mosaic-api) | The API: harvests every configured source (today the MOSAIC catalogue and the CGIAR Climate Data Hub) into one model and serves it | https://mosaicapi.alliance.cgiar.org, on the CIAT server, deployed by Jenkins ([deployment.md](https://github.com/MOSAIC-mfl/mosaic-api/blob/main/docs/deployment.md)) |
 | [website](https://github.com/MOSAIC-mfl/website) | The website (Astro and React) | `https://mosaic-mfl.github.io/website/` |
 | [mosaic-skills](https://github.com/MOSAIC-mfl/mosaic-skills) | The assistant skills: `mosaic-contribute` (dataset records) and `mosaic-landscape-profile` (landscape pages) | Installed in Claude Code or uploaded to the Claude app |
 | [landscape-data](https://github.com/MOSAIC-mfl/landscape-data) | Small files of the map explorers (tiles, GeoJSON), one folder per landscape | `https://mosaic-mfl.github.io/landscape-data/<CODE>/` |
@@ -47,7 +47,8 @@ CDH (cdh-catalog, YAML) ───────────────┐        
    source and restarts the API. The harvest is incremental and a source that fails keeps its
    previous records.
 4. The website reads the API each time a page opens, so a new record or profile needs no website
-   rebuild. It talks to the API through one port with two adapters, live and static, chosen by
+   rebuild. It reads the live API at https://mosaicapi.alliance.cgiar.org; its two adapters, live and
+   static (for local previews), are chosen by
    `PUBLIC_MOSAIC_API_MODE` and `PUBLIC_MOSAIC_API_URL` in its deployment.
 
 ## The API

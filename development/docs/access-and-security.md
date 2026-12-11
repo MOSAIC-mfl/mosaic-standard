@@ -18,8 +18,8 @@ are ignored by git.
 |---|---|---|---|
 | Organisation owners | MOSAIC-mfl | Everything | Keep at least two owners with institutional accounts |
 | Branch protection | every `main` | Requires a pull request, its checks, one-commit merge | Applies to maintainers too |
-| `github-pages` environments | website, catalog, mosaic-api | Deploy Pages | Restrict deployments to `main` (Settings → Environments) |
-| GitHub App "MOSAIC catalog notifier" | owned by the organisation; installed on mosaic-api only | Contents: read and write on mosaic-api, used only to send `repository_dispatch` | Its id and private key are the secrets `NOTIFIER_APP_ID` and `NOTIFIER_APP_KEY` of catalog. Without them the notice is skipped and nothing breaks |
+| `github-pages` environments | website, catalog | Deploy Pages | Restrict deployments to `main` (Settings → Environments) |
+| GitHub App "MOSAIC catalog notifier" | owned by the organisation; installed on mosaic-api only | Contents: read and write on mosaic-api, used only to send `repository_dispatch` | Its id and private key are the secrets `NOTIFIER_APP_ID` and `NOTIFIER_APP_KEY` of catalog. Since the static copy of the API was retired nothing listens to the notice; the App, its secrets and the catalogue's `notify-api` job can be removed |
 | `GITHUB_TOKEN` of each workflow | every workflow | Only what the workflow's `permissions:` grant | Workflows declare the least they need |
 
 ## Hugging Face
